@@ -91,7 +91,7 @@ var PREDICTORS = [
   {key: 'vpd', label: 'Max vapor pressure deficit (Apr-Oct)', format: function (v) { return v.toFixed(2) + ' kPa'; }},
   {key: 'wind', label: 'Max wind speed (Apr-Oct)', format: function (v) { return v.toFixed(1) + ' m/s'; }},
   {key: 'min_humidity', label: 'Min relative humidity (Apr-Oct)', format: function (v) { return v.toFixed(0) + '%'; }},
-  {key: 'lightning', label: 'Lightning stroke density', format: function (v) { return v.toFixed(3) + ' strokes/km²/yr'; }},
+  {key: 'lightning', label: 'Lightning strike density', format: function (v) { return v.toFixed(3) + ' strikes/km²/yr'; }},
   {key: 'slope', label: 'Slope', format: function (v) { return v.toFixed(1) + '°'; }},
   {key: 'northness', label: 'Northness (cosine of aspect)', format: function (v) { return v.toFixed(2); }},
   {key: 'silt', label: 'Silt content', format: function (v) { return v.toFixed(0) + '%'; }},

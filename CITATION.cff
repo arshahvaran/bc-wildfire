@@ -43,8 +43,7 @@ references:
   - type: article
     title: >-
       Uncertainty-aware wildfire ignition susceptibility for British Columbia at
-      ~25 m resolution: a machine-learning workflow and an interactive Earth
-      Engine tool
+      100 m resolution: A machine-learning workflow and an interactive web tool
     authors:
       - given-names: Ali Reza
         family-names: Shahvaran

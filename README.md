@@ -36,7 +36,7 @@ slider, and a subdued, satellite or hybrid basemap.
 **Click readout.** Susceptibility, class, applicability and conformal ambiguity at the
 clicked pixel, then all 13 predictor values in their own units (human modification, road
 density, distance to built-up land, distance to road, NDVI, maximum vapor pressure deficit, maximum wind
-speed, minimum relative humidity, lightning stroke density, slope, northness, silt content, SCANFI land cover).
+speed, minimum relative humidity, lightning strike density, slope, northness, silt content, SCANFI land cover).
 
 **Transect.** Draw a line and read susceptibility and class along it as a chart, sampled
 at even spacing with a 400-point cap and a 100 m floor, with a CSV download.
@@ -59,7 +59,7 @@ Nothing to install, no Earth Engine account, no sign-in.
 | Susceptibility (five classes) | quantile, equal-area classes of that score |
 | Area of Applicability | pixels inside it (gray) and pixels whose predictor values are too dissimilar from the training data (extrapolation, dark red) |
 
-Province-wide, ~25 m pixels, EPSG:3005.
+Province-wide, 100 m pixels, EPSG:3005.
 
 ## How to cite
 
