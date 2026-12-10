@@ -10,7 +10,7 @@ abstract: >-
   Columbia: a relative susceptibility score from 0 to 1, a five-class equal-area
   version of that score, and an Area of Applicability mask. The application
   provides a per-pixel click readout of these products, the conformal-prediction
-  flag and the nine model predictors, a transect chart and polygon statistics.
+  flag and the 13 model predictors, a transect chart and polygon statistics.
   It serves the finished map products only and does not distribute the input
   rasters.
 authors:
@@ -25,8 +25,8 @@ authors:
     family-names: Madani
   - given-names: Amir
     family-names: AghaKouchak
-version: '1.2'
-date-released: '2026-09-25'
+version: '2.0'
+date-released: '2026-12-10'
 repository-code: https://github.com/arshahvaran/bc-wildfire
 url: https://ee-arshahvaran.projects.earthengine.app/view/bc-wildfire
 license: CC-BY-NC-4.0

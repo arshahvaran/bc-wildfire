@@ -20,7 +20,7 @@
 
 /* ===== 1. CONFIG - every asset ID, palette, name map and limit lives here ===== */
 
-var ASSET_ROOT = 'projects/ee-arshahvaran/assets/wildfire_1/';
+var ASSET_ROOT = 'projects/ee-arshahvaran/assets/wildfire_1_v2/';   /* v2: 100 m rebuild (2026-12) */
 
 var CONFIG = {
   assets: {
@@ -31,12 +31,16 @@ var CONFIG = {
     predGhm: ASSET_ROOT + 'pred_ghm',
     predRoadDensity: ASSET_ROOT + 'pred_road_density',
     predDistBuilt: ASSET_ROOT + 'pred_dist_built',
+    predDistRoad: ASSET_ROOT + 'pred_dist_road',
     predNdvi: ASSET_ROOT + 'pred_ndvi',
     predVpd: ASSET_ROOT + 'pred_vpd',
     predWind: ASSET_ROOT + 'pred_wind',
+    predMinHumidity: ASSET_ROOT + 'pred_min_humidity',
     predLightning: ASSET_ROOT + 'pred_lightning',
     predSlope: ASSET_ROOT + 'pred_slope',
-    predFuelType: ASSET_ROOT + 'pred_fuel_type'
+    predNorthness: ASSET_ROOT + 'pred_northness',
+    predSilt: ASSET_ROOT + 'pred_silt',
+    predLandCover: ASSET_ROOT + 'pred_land_cover'
   },
   /* YlOrRd ramp for the continuous 0-1 susceptibility score. */
   continuousPalette: ['#ffffcc', '#ffeda0', '#fed976', '#feb24c',
@@ -48,35 +52,22 @@ var CONFIG = {
   /* AoA display matching the paper's Fig. 6b. */
   aoaWithinColor: '#bdbdbd',
   aoaExtrapolationColor: '#8B0000',
-  /* FBP fuel code -> name lookup (all 16 codes present in BC). */
-  fuelNames: {
-    1: 'C-1 Spruce-lichen woodland',
-    2: 'C-2 Boreal spruce',
-    3: 'C-3 Mature jack or lodgepole pine',
-    4: 'C-4 Immature jack or lodgepole pine',
-    5: 'C-5 Red and white pine',
-    7: 'C-7 Ponderosa pine / Douglas fir',
-    11: 'D-1 Leafless aspen',
-    13: 'D-1/D-2 Aspen',
-    31: 'O-1a Matted grass',
-    101: 'Non-fuel',
-    102: 'Water',
-    105: 'Vegetated non-fuel',
-    415: 'M-1 Boreal mixedwood, leafless, 15% conifer',
-    625: 'M-1/M-2 Boreal mixedwood, 25% conifer',
-    650: 'M-1/M-2 Boreal mixedwood, 50% conifer',
-    675: 'M-1/M-2 Boreal mixedwood, 75% conifer'
+  /* SCANFI v3 land-cover classes (the map shows the 2025 classes). */
+  landCoverNames: {
+    1: 'Water', 2: 'Rock', 3: 'Soil', 4: 'Burn scars', 5: 'Lichen', 6: 'Herbaceous',
+    7: 'Low shrubs', 8: 'Tall shrubs', 9: 'Treed broadleaf', 10: 'Treed mixed',
+    11: 'Treed coniferous', 12: 'Coniferous with lichen', 13: 'Coniferous with rock or soil',
+    14: 'Coniferous with herbs', 15: 'Coniferous with low shrubs',
+    16: 'Coniferous with tall shrubs', 17: 'Cropland', 18: 'Urban', 19: 'Road', 20: 'Snow and ice'
   },
-  nativeScale: 26,        // reduceRegion scale for the 25.86 m product
-  // The assets' exact grid. Sampling with this transform reads the identical
-  // pixel the source GeoTIFFs hold, byte-faithfully; a rounded scale of 26 m
-  // can land one pixel off wherever the surface has a gradient.
-  nativeTransform: [25.860966463822098, 0, 34162.95412826538,
-                    0, -25.860966463822098, 1736292.499123845],
+  nativeScale: 100,       // reduceRegion scale for the 100 m product (v2)
+  // The assets' exact grid (EPSG:3005). Sampling with this transform reads the
+  // identical pixel the source GeoTIFFs hold.
+  nativeTransform: [100, 0, 273300, 0, -100, 1735800],
   minZoom: 4,
-  maxZoom: 13,            // ~11 m/px at 55 N: modest overzoom for a 26 m map
+  maxZoom: 12,            // ~22 m/px at 55 N: modest overzoom for a 100 m map
   clickDebounceMs: 300,
-  transect: {maxPoints: 400, minSpacingM: 26, maxErrorM: 10},
+  transect: {maxPoints: 400, minSpacingM: 100, maxErrorM: 10},
   polygon: {largeAreaKm2: 200000, smallScaleM: 100, largeScaleM: 300,
             maxPixels: 1e9, areaMaxErrorM: 100},
   defaultOpacity: 0.9,
@@ -84,7 +75,7 @@ var CONFIG = {
 };
 
 /**
- * Fixed allowlist of the nine predictors shown in the click readout.
+ * Fixed allowlist of the thirteen predictors shown in the click readout.
  * This array is the ONLY enumeration of predictor bands in the app.
  * Each entry: stable band key, display label, formatter (value -> string).
  */
@@ -95,13 +86,17 @@ var PREDICTORS = [
   {key: 'ghm', label: 'Human modification (gHM)', format: function (v) { return v.toFixed(3); }},
   {key: 'road_density', label: 'Road density', format: function (v) { return v.toFixed(2) + ' km/km²'; }},
   {key: 'dist_built', label: 'Distance to built-up land', format: function (v) { return (v / 1000).toFixed(2) + ' km'; }},
-  {key: 'ndvi', label: 'NDVI', format: function (v) { return v.toFixed(3); }},
-  {key: 'vpd', label: 'Max vapor pressure deficit', format: function (v) { return v.toFixed(2) + ' kPa'; }},
-  {key: 'wind', label: 'Max wind speed', format: function (v) { return v.toFixed(1) + ' m/s'; }},
+  {key: 'dist_road', label: 'Distance to road', format: function (v) { return (v / 1000).toFixed(2) + ' km'; }},
+  {key: 'ndvi', label: 'NDVI (z-score, 2023-2025)', format: function (v) { return v.toFixed(2); }},
+  {key: 'vpd', label: 'Max vapor pressure deficit (Apr-Oct)', format: function (v) { return v.toFixed(2) + ' kPa'; }},
+  {key: 'wind', label: 'Max wind speed (Apr-Oct)', format: function (v) { return v.toFixed(1) + ' m/s'; }},
+  {key: 'min_humidity', label: 'Min relative humidity (Apr-Oct)', format: function (v) { return v.toFixed(0) + '%'; }},
   {key: 'lightning', label: 'Lightning stroke density', format: function (v) { return v.toFixed(3) + ' strokes/km²/yr'; }},
   {key: 'slope', label: 'Slope', format: function (v) { return v.toFixed(1) + '°'; }},
-  {key: 'fuel_type', label: 'FBP fuel type', format: function (v) {
-    var name = CONFIG.fuelNames[Math.round(v)];
+  {key: 'northness', label: 'Northness (cosine of aspect)', format: function (v) { return v.toFixed(2); }},
+  {key: 'silt', label: 'Silt content', format: function (v) { return v.toFixed(0) + '%'; }},
+  {key: 'land_cover', label: 'Land cover (SCANFI 2025)', format: function (v) {
+    var name = CONFIG.landCoverNames[Math.round(v)];
     return name ? name : 'Code ' + Math.round(v);
   }}
 ];
@@ -365,7 +360,7 @@ var aoaMask = ee.Image(CONFIG.assets.aoaMask).rename('aoa');
 var conformal = ee.Image(CONFIG.assets.conformal).rename('conformal');
 
 /**
- * The single probe image for the click readout: products plus the nine
+ * The single probe image for the click readout: products plus the thirteen
  * allowlisted predictors, all renamed to stable keys. One reduceRegion
  * per click reads all values. This image is never added to the map.
  */
@@ -374,12 +369,16 @@ var probeImage = ee.Image.cat([
   ee.Image(CONFIG.assets.predGhm).rename('ghm'),
   ee.Image(CONFIG.assets.predRoadDensity).rename('road_density'),
   ee.Image(CONFIG.assets.predDistBuilt).rename('dist_built'),
+  ee.Image(CONFIG.assets.predDistRoad).rename('dist_road'),
   ee.Image(CONFIG.assets.predNdvi).rename('ndvi'),
   ee.Image(CONFIG.assets.predVpd).rename('vpd'),
   ee.Image(CONFIG.assets.predWind).rename('wind'),
+  ee.Image(CONFIG.assets.predMinHumidity).rename('min_humidity'),
   ee.Image(CONFIG.assets.predLightning).rename('lightning'),
   ee.Image(CONFIG.assets.predSlope).rename('slope'),
-  ee.Image(CONFIG.assets.predFuelType).rename('fuel_type')
+  ee.Image(CONFIG.assets.predNorthness).rename('northness'),
+  ee.Image(CONFIG.assets.predSilt).rename('silt'),
+  ee.Image(CONFIG.assets.predLandCover).rename('land_cover')
 ]);
 
 /** Transect sampling image: susceptibility and class ONLY. */
@@ -585,7 +584,7 @@ Map.onClick(ui.util.debounce(handleMapClick, CONFIG.clickDebounceMs));
 
 /**
  * Samples susceptibility and class along a drawn line and charts them.
- * The line is densified with cutLines: spacing = max(26 m, length / 399),
+ * The line is densified with cutLines: spacing = max(100 m, length / 399),
  * which caps the node count at 400 points.
  */
 function runTransect(line) {
@@ -628,7 +627,7 @@ function runTransect(line) {
       rows.push([km, value, klass]);
     }
     if (rows.length < 2) {
-      setResults([ui.Label('That line is shorter than one 26 m pixel. Draw a longer one.',
+      setResults([ui.Label('That line is shorter than one 100 m pixel. Draw a longer one.',
                            STYLES.hint)]);
       return;
     }
@@ -991,7 +990,7 @@ var ABOUT_PARAGRAPHS = [
       'training data.',
   'This app serves the final map products only and does not distribute the input ' +
       'rasters. Predictor values are shown for a clicked pixel only. A dash means the ' +
-      'layer has no value there; the model used the nearest valid value from a 259 m copy.'
+      'layer has no value there; the model used the nearest valid value from a 300 m copy.'
 ];
 var aboutWidgets = [];   /* the toggle button below is the heading */
 ABOUT_PARAGRAPHS.forEach(function (text) {
